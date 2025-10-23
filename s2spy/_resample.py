@@ -78,9 +78,8 @@ def resample_bins_constructor(
     return bins
 
 
-def resample_pandas(
-    calendar, input_data: Union[pd.Series, pd.DataFrame]
-) -> pd.DataFrame:
+def resample_pandas(calendar, input_data: Union[pd.Series, pd.DataFrame]
+    ) ->pd.DataFrame:
     """Internal function to handle resampling of Pandas data.
 
     Args:
@@ -91,22 +90,35 @@ def resample_pandas(
         pd.DataFrame: DataFrame containing the intervals and data resampled to
             these intervals.
     """
+    # Get the bins/intervals from the calendar
     bins = resample_bins_constructor(calendar.get_intervals())
-
+    
+    # Create interval index for grouping
     interval_index = pd.IntervalIndex(bins["interval"])
+    
+    # Get the indexer to map input data timestamps to interval groups
     interval_groups = interval_index.get_indexer(input_data.index)
-    interval_means = input_data.groupby(interval_groups).mean()
-
-    # drop the -1 index, as it represents data outside of all intervals
-    interval_means = interval_means.loc[0:]
-
-    if isinstance(input_data, pd.DataFrame):
-        for name in input_data.keys():
-            bins[name] = interval_means[name].values
+    
+    # Group by intervals and calculate means
+    # Create a series with interval group indices for grouping
+    group_series = pd.Series(interval_groups, index=input_data.index)
+    
+    # Group the input data by interval groups and calculate means
+    interval_means = input_data.groupby(group_series).mean()
+    
+    # Filter out data that doesn't belong to any interval (index -1)
+    interval_means = interval_means[interval_means.index >= 0]
+    
+    # Merge the means back into the bins DataFrame
+    if isinstance(input_data, pd.Series):
+        # For Series, add the mean values as a column
+        bins.loc[interval_means.index, input_data.name or 'mean_values'] = interval_means.values
     else:
-        name = "mean_data" if input_data.name is None else input_data.name
-        bins[name] = interval_means.values
-
+        # For DataFrame, add all columns
+        for col in input_data.columns:
+            if col in interval_means.columns:
+                bins.loc[interval_means.index, col] = interval_means[col].values
+    
     return bins
 
 
