@@ -45,9 +45,7 @@ def mark_target_period(
     return input_data
 
 
-def resample_bins_constructor(
-    intervals: Union[pd.Series, pd.DataFrame]
-) -> pd.DataFrame:
+def resample_bins_constructor(intervals: Union[pd.Series, pd.DataFrame]) -> pd.DataFrame:
     """Restructures the interval object into a tidy DataFrame.
 
     Args:
@@ -58,24 +56,47 @@ def resample_bins_constructor(
         Pandas DataFrame with 'anchor_year', 'i_interval', and 'interval' as
             columns.
     """
-    # Make a tidy dataframe where the intervals are linked to the anchor year
-    if isinstance(intervals, pd.DataFrame):
-        bins = intervals.copy()
-        bins.index.rename("anchor_year", inplace=True)
-        bins = bins.melt(
-            var_name="i_interval", value_name="interval", ignore_index=False
-        )
-        bins = bins.sort_values(by=["anchor_year", "i_interval"])
+    if isinstance(intervals, pd.Series):
+        # Convert Series to DataFrame
+        df = intervals.reset_index()
+        
+        # If the Series has a MultiIndex, handle it appropriately
+        if isinstance(intervals.index, pd.MultiIndex):
+            # Assume the MultiIndex contains (anchor_year, i_interval)
+            df.columns = ['anchor_year', 'i_interval', 'interval']
+        else:
+            # If single index, assume it's i_interval and we need to extract anchor_year
+            df.columns = ['i_interval', 'interval']
+            # Try to extract anchor_year from the interval values or set default
+            df['anchor_year'] = 0  # Default value, could be extracted from interval if needed
+            df = df[['anchor_year', 'i_interval', 'interval']]
+    
+    elif isinstance(intervals, pd.DataFrame):
+        df = intervals.copy()
+        
+        # Ensure we have the required columns
+        if 'anchor_year' not in df.columns:
+            df['anchor_year'] = 0  # Default value
+        if 'i_interval' not in df.columns:
+            df['i_interval'] = range(len(df))
+        if 'interval' not in df.columns:
+            # Use the first column that's not anchor_year or i_interval
+            other_cols = [col for col in df.columns if col not in ['anchor_year', 'i_interval']]
+            if other_cols:
+                df['interval'] = df[other_cols[0]]
+            else:
+                df['interval'] = None
+        
+        # Select only the required columns
+        df = df[['anchor_year', 'i_interval', 'interval']].copy()
+    
     else:
-        # Massage the dataframe into the same tidy format for a single year
-        bins = pd.DataFrame(intervals)
-        bins = bins.melt(
-            var_name="anchor_year", value_name="interval", ignore_index=False
-        )
-        bins.index.rename("i_interval", inplace=True)
-    bins = bins.reset_index()
-
-    return bins
+        raise TypeError("intervals must be a pandas Series or DataFrame")
+    
+    # Reset index to ensure clean DataFrame
+    df = df.reset_index(drop=True)
+    
+    return df
 
 
 def resample_pandas(
