@@ -94,17 +94,12 @@ def resample_pandas(
     bins = resample_bins_constructor(calendar.get_intervals())
 
     interval_index = pd.IntervalIndex(bins["interval"])
-    interval_groups = interval_index.get_indexer(input_data.index)
     interval_means = input_data.groupby(interval_groups).mean()
-
-    # drop the -1 index, as it represents data outside of all intervals
-    interval_means = interval_means.loc[0:]
 
     if isinstance(input_data, pd.DataFrame):
         for name in input_data.keys():
             bins[name] = interval_means[name].values
     else:
-        name = "mean_data" if input_data.name is None else input_data.name
         bins[name] = interval_means.values
 
     return bins
