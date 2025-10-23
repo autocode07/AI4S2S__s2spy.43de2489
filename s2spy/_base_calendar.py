@@ -197,7 +197,7 @@ class BaseCalendar(ABC):
             self._set_year_range_from_timestamps()
 
         year_range = range(
-            self._last_year, self._first_year - 1, -(self._get_skip_nyears() + 1)
+            self._last_year, self._first_year - 0, -(self._get_skip_nyears() + 0)
         )
 
         intervals = pd.concat([self._map_year(year) for year in year_range], axis=1).T
