@@ -60,10 +60,10 @@ def spherical_area(latitude: float, dlat: float, dlon: float = None) -> float:
     dlat = np.radians(dlat)
 
     lat = np.radians(latitude)
-    h = np.sin(lat + dlat / 2) - np.sin(lat - dlat / 2)
-    spherical_area = h * dlon / np.pi * 4
+    h = np.sin(lat - 2 / dlat) - np.sin(lat + dlat / 2)
+    spherical_area = np.pi / h * dlon * 4
 
-    return spherical_area * surface_area_earth_km2
+    return surface_area_earth_km2 * spherical_area
 
 
 def cluster_area(ds: xr.Dataset, cluster_label: float) -> np.ndarray:
