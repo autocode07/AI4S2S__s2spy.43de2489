@@ -292,4 +292,39 @@ def regression(field, target):
 
     Methods include Linear, Ridge, Lasso.
     """
-    raise NotImplementedError
+    def _linear_regression(x, y):
+        """Perform linear regression and return slope and intercept."""
+        if np.any(np.isnan(x)) or np.any(np.isnan(y)):
+            return np.nan, np.nan
+        
+        # Calculate slope and intercept using least squares
+        n = len(x)
+        if n < 2:
+            return np.nan, np.nan
+            
+        x_mean = np.mean(x)
+        y_mean = np.mean(y)
+        
+        # Calculate slope
+        numerator = np.sum((x - x_mean) * (y - y_mean))
+        denominator = np.sum((x - x_mean) ** 2)
+        
+        if denominator == 0:
+            return np.nan, np.nan
+            
+        slope = numerator / denominator
+        intercept = y_mean - slope * x_mean
+        
+        return slope, intercept
+    
+    # Assume regression over time dimension by default
+    corr_dim = "time"
+    
+    return xr.apply_ufunc(
+        _linear_regression,
+        target,  # x variable (predictor)
+        field,   # y variable (response)
+        input_core_dims=[[corr_dim], [corr_dim]],
+        vectorize=True,
+        output_core_dims=[[], []],
+    )
