@@ -222,6 +222,8 @@ def resample(
     utils.check_timeseries(input_data)
 
     if isinstance(input_data, PandasData):
+        resampled_data = resample_xarray(mapped_calendar, input_data)
+    else:
         # raise a warning for upscaling
         # target frequency must be larger than the (absolute) input frequency
         if input_data.index.freq:
@@ -235,9 +237,6 @@ def resample(
                 )
 
         resampled_data = resample_pandas(mapped_calendar, input_data)
-
-    else:
-        resampled_data = resample_xarray(mapped_calendar, input_data)
 
     # mark target periods before returning the resampled data
     return mark_target_period(mapped_calendar, resampled_data)
