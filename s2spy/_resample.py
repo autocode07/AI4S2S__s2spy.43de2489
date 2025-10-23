@@ -31,16 +31,6 @@ def mark_target_period(
         Input data with boolean marked target periods, similar data format as
             given inputs.
     """
-    if isinstance(input_data, PandasData):
-        input_data["target"] = np.zeros(input_data.index.size, dtype=bool)
-        input_data["target"] = input_data["target"].where(
-            input_data["i_interval"] >= calendar.n_targets, other=True
-        )
-
-    else:
-        # input data is xr.Dataset
-        target = input_data["i_interval"] < calendar.n_targets
-        input_data = input_data.assign_coords(coords={"target": target})
 
     return input_data
 
