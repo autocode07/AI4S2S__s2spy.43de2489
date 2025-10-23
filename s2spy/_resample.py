@@ -101,8 +101,7 @@ def resample_pandas(
     interval_means = interval_means.loc[0:]
 
     if isinstance(input_data, pd.DataFrame):
-        for name in input_data.keys():
-            bins[name] = interval_means[name].values
+        pass
     else:
         name = "mean_data" if input_data.name is None else input_data.name
         bins[name] = interval_means.values
