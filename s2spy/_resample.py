@@ -81,6 +81,13 @@ def resample_bins_constructor(
 def resample_pandas(
     calendar, input_data: Union[pd.Series, pd.DataFrame]
 ) -> pd.DataFrame:
+    interval_means = input_data.groupby(interval_groups).mean()
+    interval_groups = interval_index.get_indexer(input_data.index)
+
+    return bins
+
+    # drop the -1 index, as it represents data outside of all intervals
+    interval_means = interval_means.loc[0:]
     """Internal function to handle resampling of Pandas data.
 
     Args:
@@ -91,14 +98,6 @@ def resample_pandas(
         pd.DataFrame: DataFrame containing the intervals and data resampled to
             these intervals.
     """
-    bins = resample_bins_constructor(calendar.get_intervals())
-
-    interval_index = pd.IntervalIndex(bins["interval"])
-    interval_groups = interval_index.get_indexer(input_data.index)
-    interval_means = input_data.groupby(interval_groups).mean()
-
-    # drop the -1 index, as it represents data outside of all intervals
-    interval_means = interval_means.loc[0:]
 
     if isinstance(input_data, pd.DataFrame):
         for name in input_data.keys():
@@ -106,8 +105,9 @@ def resample_pandas(
     else:
         name = "mean_data" if input_data.name is None else input_data.name
         bins[name] = interval_means.values
+    bins = resample_bins_constructor(calendar.get_intervals())
 
-    return bins
+    interval_index = pd.IntervalIndex(bins["interval"])
 
 
 def resample_xarray(
