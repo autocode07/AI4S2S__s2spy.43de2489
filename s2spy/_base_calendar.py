@@ -119,37 +119,6 @@ class BaseCalendar(ABC):
         self._mapping = "years"
         return self
 
-    def map_to_data(
-        self,
-        input_data: Union[pd.Series, pd.DataFrame, xr.Dataset, xr.DataArray],
-    ):
-        """Map the calendar to input data period.
-
-        Stores the first and last intervals of the input data to the calendar, so that
-        the intervals can cover the data to the greatest extent.
-
-        Args:
-            input_data: Input data for datetime mapping. Its index must be either
-                pandas.DatetimeIndex, or an xarray `time` coordinate with datetime
-                data.
-
-        Returns:
-            The calendar mapped to the input data period.
-        """
-        utils.check_timeseries(input_data)
-
-        # check the datetime order of input data
-        if isinstance(input_data, PandasData):
-            self._first_timestamp = input_data.index.min()
-            self._last_timestamp = input_data.index.max()
-        else:
-            self._first_timestamp = pd.Timestamp(input_data.time.min().values)
-            self._last_timestamp = pd.Timestamp(input_data.time.max().values)
-
-        self._mapping = "data"
-
-        return self
-
     def _set_year_range_from_timestamps(self):
         map_first_year = self._first_timestamp.year
         map_last_year = self._last_timestamp.year
